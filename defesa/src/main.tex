@@ -117,28 +117,30 @@
 \end{frame}
 
 % TODO: Better align those
-\begin{frame}{QMDD --- porta Y}
-  \[
-    \begin{centering}
-      Y=
-      \begin{bmatrix}
-        0&-i\\
-        i&0
-      \end{bmatrix}
-      =
-    \end{centering}
-    \begin{tikzpicture}[root/.style={circle,draw,minimum size=9mm},
-                        leaf/.style=X ⊗H{rectangle,draw,minimum size=8mm}]
+\begin{frame}[c]{QMDD --- porta Y}
+  \begin{center}
+    $Y=
+    \begin{bmatrix}
+      \textcolor{blue}{0}&\textcolor{darkgreen}{-i}\\
+      \textcolor{red}{i}&\textcolor{orange}{0}
+    \end{bmatrix}
+    =$%
+    \begin{tikzpicture}[
+      root/.style={circle,draw,minimum size=9mm},
+      leaf/.style={rectangle,draw,minimum size=8mm},
+      baseline=(current bounding box.center)
+    ]
       \node[leaf] (terminal) {$1$};
       \node[root,above=1.4cm of terminal] (q0) {$q_0$};
       \node[above=1.2cm of q0] (entrada) {};
+
       \draw[->] (entrada) -- node[right] {$i$} (q0);
-      \draw[->] (q0) edge[bend left=75] node[right] {$0$} (terminal);
-      \draw[->] (q0) edge[bend left=25] node[right] {$-1$} (terminal);
-      \draw[->] (q0) edge[bend right=25] node[right] {$1$} (terminal);
-      \draw[->] (q0) edge[bend right=75] node[right] {$0$} (terminal);
+      \draw[->] (q0) edge[bend left=75] node[right, text=orange] {$0$} (terminal);
+      \draw[->] (q0) edge[bend left=25] node[right, text=red] {$-1$} (terminal);
+      \draw[->] (q0) edge[bend right=25] node[right, text=darkgreen] {$1$} (terminal);
+      \draw[->] (q0) edge[bend right=75] node[right, text=blue] {$0$} (terminal);
     \end{tikzpicture}
-  \]
+  \end{center}
 \end{frame}
 
 \begin{frame}{QMDD --- porta sobre dois qubits}
@@ -148,10 +150,10 @@
       = 
       \frac{1}{\sqrt{2}}
       \begin{bmatrix}
-        \textcolor{blue}{0} & \textcolor{blue}{0} & \textcolor{red}{1} & \textcolor{red}{1} \\
-        \textcolor{blue}{0} & \textcolor{blue}{0} & \textcolor{red}{1} & \textcolor{red}{-1} \\
-        \textcolor{darkgreen}{1} & \textcolor{darkgreen}{1} & \textcolor{orange}{0} & \textcolor{orange}{0} \\
-        \textcolor{darkgreen}{1} & \textcolor{darkgreen}{-1} & \textcolor{orange}{0} & \textcolor{orange}{0}
+        \textcolor{blue}{0} & \textcolor{blue}{0} & \textcolor{darkgreen}{1} & \textcolor{darkgreen}{1} \\
+        \textcolor{blue}{0} & \textcolor{blue}{0} & \textcolor{darkgreen}{1} & \textcolor{darkgreen}{-1} \\
+        \textcolor{red}{1} & \textcolor{red}{1} & \textcolor{orange}{0} & \textcolor{orange}{0} \\
+        \textcolor{red}{1} & \textcolor{red}{-1} & \textcolor{orange}{0} & \textcolor{orange}{0}
       \end{bmatrix}
       =
       \begin{tikzpicture}[
@@ -175,8 +177,8 @@
 
         % four outgoing edges, one for each matrix entry (1,0,0,1)
         \draw[->] (v) edge[bend left=90]  node[right, text=orange]  {$0$} (B);
-        \draw[->] (v) edge[bend left=30]  node[right, text=darkgreen]  {$1$} (B);
-        \draw[->] (v) edge[bend right=30] node[right, text=red] {$1$} (B);
+        \draw[->] (v) edge[bend left=30]  node[right, text=red]  {$1$} (B);
+        \draw[->] (v) edge[bend right=30] node[right, text=darkgreen] {$1$} (B);
         \draw[->] (v) edge[bend right=90] node[right, text=blue] {$0$} (B);
 
         \draw[->] (B) edge[bend left=30]  node[right]  {$1$} (t);
@@ -192,45 +194,81 @@
 
 \begin{frame}{QMDD para o vetor de estados}
   \begin{columns}[c]
-    \begin{column}{.48\textwidth}
+    \begin{column}{.3\textwidth}
       \begin{itemize}
-        \item Projeção da primeira coluna da matriz;
+        \item Projeção da matriz;
+      \end{itemize}
+    \end{column}
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
         \item Use a primeira e a terceira a resta para um qubit inicializado em \ket{0}.
       \end{itemize}
     \end{column}
-    \begin{column}{.48\textwidth}
-      \[
-        X \otimes H \ket{00}
-        =
-        \begin{tikzpicture}[
-          node distance=1.5cm,
-          root/.style={circle,draw,minimum size=8mm},
-          leaf/.style={rectangle,draw,minimum size=6mm},
-          baseline={(current bounding box.center)}
-        ]
-      
-          % terminal node
-          \node[leaf] (t) at (0,0) {$1$};
-      
-          % nodes
-          \node[root] (v) at (0,4) {q1};
-          \node[root] (B) at (0,2) {q0};
-      
-      
-          % incoming edge of weight 1
-          \node[above=of v] (src) {};
-          \draw[->] (src) -- node[right] {$\frac{1}{\sqrt{2}}$} (v);
-      
-          \draw[->] (v) edge[bend right=30] node[left, text=blue] {$0$} (B);
-          \draw[->] (v) edge[bend left=30] node[right, text=darkgreen] {$1$} (B);
-      
-          \draw[->] (B) edge[bend right=30] node[left] {$1$} (t);
-          \draw[->] (B) edge[bend left=30] node[right] {$1$} (t);
-      
-        \end{tikzpicture}
-      \]
-    \end{column}
+
   \end{columns}
+  \[
+    X \otimes H \ket{00}
+    =
+    \begin{tikzpicture}[
+      node distance=1.5cm,
+      root/.style={circle,draw,minimum size=8mm},
+      leaf/.style={rectangle,draw,minimum size=6mm},
+      baseline={(current bounding box.center)}
+    ]
+
+      % terminal node
+      \node[leaf] (t) at (0,0) {$1$};
+
+      % nodes
+      \node[root] (v) at (0,4) {q1};
+      \node[root] (B) at (0,2) {q0};
+
+
+      % incoming edge of weight 1
+      \node[above=of v] (src) {};
+      \draw[->] (src) -- node[right] {$\frac{1}{\sqrt{2}}$} (v);
+
+      % four outgoing edges, one for each matrix entry (1,0,0,1)
+      \draw[->] (v) edge[bend left=90]  node[right, text=gray]  {$0$} (B);
+      \draw[->] (v) edge[bend left=30]  node[right, text=red]  {$1$} (B);
+      \draw[->] (v) edge[bend right=30] node[right, text=gray] {$1$} (B);
+      \draw[->] (v) edge[bend right=90] node[right, text=blue] {$0$} (B);
+
+      \draw[->] (B) edge[bend left=30]  node[right]  {$1$} (t);
+      \draw[->] (B) edge[bend right=30] node[right, text=gray] {$1$} (t);
+      \draw[->] (B) edge[bend left=90]  node[right, text=gray]  {$-1$} (t);
+      \draw[->] (B) edge[bend right=90] node[right] {$1$} (t);
+
+
+    \end{tikzpicture}
+    =
+    \begin{tikzpicture}[
+      node distance=1.5cm,
+      root/.style={circle,draw,minimum size=8mm},
+      leaf/.style={rectangle,draw,minimum size=6mm},
+      baseline={(current bounding box.center)}
+    ]
+  
+      % terminal node
+      \node[leaf] (t) at (0,0) {$1$};
+  
+      % nodes
+      \node[root] (v) at (0,4) {q1};
+      \node[root] (B) at (0,2) {q0};
+  
+  
+      % incoming edge of weight 1
+      \node[above=of v] (src) {};
+      \draw[->] (src) -- node[right] {$\frac{1}{\sqrt{2}}$} (v);
+  
+      \draw[->] (v) edge[bend right=30] node[left, text=blue] {$0$} (B);
+      \draw[->] (v) edge[bend left=30] node[right, text=red] {$1$} (B);
+  
+      \draw[->] (B) edge[bend right=30] node[left] {$1$} (t);
+      \draw[->] (B) edge[bend left=30] node[right] {$1$} (t);
+  
+    \end{tikzpicture}
+  \]
 \end{frame}
 
 \begin{frame}{Porta controlada}
@@ -316,10 +354,9 @@
     \begin{column}{.48\textwidth}
       \begin{block}{Necessário internamente}
         \begin{itemize}
-          \item Identificação de vértices duplicados.
+          \item Normalização e identificação de vértices duplicados.
           \item Memoização de operações entre arestas.
-          \item Adição de arestas.
-          \item Normalização.
+          \item Representação de números complexos
         \end{itemize}
       \end{block}
     \end{column}
@@ -394,31 +431,41 @@
 \end{frame}
 
 \begin{frame}{Experimentos realizados}
-  Comparação entre:
-  \begin{columns}[c]
+  \begin{columns}[t]
     \begin{column}{.48\textwidth}
-      Simuladores
+      \textbf{Simuladores avaliados}
       \begin{itemize}
-        \item QMDD;
-        \item Denso;
-        \item Esparso.
+        \item QMDD
+        \item Estado denso
+        \item Estado esparso
+      \end{itemize}
+
+      \vspace{0.6cm}
+      \textbf{Algoritmos utilizados}
+      \begin{itemize}
+        \item Grover
+        \item FALQON
+        \item Estimação de Fase Quântica
       \end{itemize}
     \end{column}
+
     \begin{column}{.48\textwidth}
-      Algoritmos:
+      \textbf{Variáveis analisadas}
+      \begin{enumerate}
+        \item Número de qubits
+        \item Número de camadas do FALQON
+      \end{enumerate}
+
+      \vspace{0.6cm}
+      \textbf{Ambiente experimental}
       \begin{itemize}
-        \item Grover;
-        \item FALQON;
-        \item Estimação de Fase Quântica.
+        \item Ket: versão 0.10.4.1
+        \item Processador: Intel 7 240H (16@5.0GHz)
+        \item Memória RAM: 32GB @ 1300MHz
       \end{itemize}
     \end{column}
   \end{columns}
 
-  Dois tipos de variação:
-  \begin{enumerate}
-    \item Número de qubits.
-    \item Número de camadas do FALQON.
-  \end{enumerate}
 \end{frame}
 
 \begin{frame}{Algoritmos utilizados}
@@ -439,8 +486,6 @@
   \begin{center}
     \includegraphics[width=.86\textwidth,height=.68\textheight,keepaspectratio]{grover_by_qubits.png}
   \end{center}
-
-  O QMDD foi competitivo até aproximadamente 14 qubits. A partir desse ponto, o crescimento dos controles aumentou rapidamente o tempo de execução.
 \end{frame}
 
 \begin{frame}{Resultado --- FALQON por qubits}
@@ -448,15 +493,7 @@
     \includegraphics[width=.86\textwidth,height=.68\textheight,keepaspectratio]{falqon_by_qubits.png}
   \end{center}
 
-  Aos 18 qubits, QMDD e esparso tiveram tempos próximos. O QMDD manteve-se competitivo em um intervalo maior que no Grover.
-\end{frame}
-
-\begin{frame}{Resultado --- Estimação de Fase Quântica}
-  \begin{center}
-    \includegraphics[width=.86\textwidth,height=.68\textheight,keepaspectratio]{qpe_by_qubits.png}
-  \end{center}
-
-  O simulador denso chegou a 30 qubits. O esparso chegou a 27 qubits, enquanto o QMDD deixou de concluir a partir de 21 qubits.
+  O simulador denso e o QMDD tiveram tempos próximos. O QMDD manteve-se competitivo em um intervalo maior que no Grover.
 \end{frame}
 
 \begin{frame}{Variação do número de camadas no FALQON}
@@ -473,8 +510,6 @@
   \begin{center}
     \includegraphics[width=.86\textwidth,height=.68\textheight,keepaspectratio]{falqon_by_layers.png}
   \end{center}
-
-  O tempo do QMDD cresceu aproximadamente de forma linear. A partir de cerca de 1500 camadas, ele passou a superar o simulador denso.
 \end{frame}
 
 \begin{frame}{Conclusões}
@@ -525,7 +560,7 @@
   \end{thebibliography}
 \end{frame}
 
-\contato{Contato: \\ \url{gabriel.sartori@grad.ufsc.br}}
+\contato{Contato: \\ \url{gabriel.sartorirangel@gmail.com}}
 \capadetras{Obrigado!}
 
 \end{document}
