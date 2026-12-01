@@ -29,8 +29,6 @@ bench_until() {
       warmup=2
       runs=3
     fi
-    warmup=1
-    runs=1
 
     # Run hyperfine with a timeout. If it times out, log the event and break the loop.
     if ! timeout "${max_time}s" \
@@ -39,7 +37,11 @@ bench_until() {
         log "Benchmarking $method $algorithm with $n_qubits qubits and $n_layers layers timed out after ${max_time}s."
         break
     fi
-    n_layers=$((n_layers + 10))
+    if [ $n_layers -lt 1000 ]; then
+      n_layers=$((n_layers + 250))
+    else
+      n_layers=$((n_layers + 500))
+    fi
   done 
 }
 
@@ -48,5 +50,5 @@ N_QUBITS=18
 
 # bench_until simulator algorithm n_qubits max_time(s)
 for method in qmdd dense sparse; do
-  bench_until $method $N_QUBITS 10 $TIMEOUT
+  bench_until $method $N_QUBITS 250 $TIMEOUT
 done

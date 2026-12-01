@@ -42,7 +42,7 @@ bench_until() {
 
     # Run hyperfine with a timeout. If it times out, log the event and break the loop.
     if ! timeout "${max_time}s" \
-      hyperfine -w 5 -r $runs --export-csv "results/$(date +%FT%X)-$method-$algorithm-$n_qubits.csv" \
+      hyperfine -w $warmup -r $runs --export-csv "results/$(date +%FT%X)-$method-$algorithm-$n_qubits.csv" \
       "python3 benchmarks/$algorithm.py $method $n_qubits"; then
         log "Benchmarking $method $algorithm with $n_qubits qubits timed out after ${max_time}s."
         break
