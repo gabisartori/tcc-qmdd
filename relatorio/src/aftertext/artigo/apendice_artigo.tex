@@ -1,0 +1,444 @@
+\chapter{Implementação e Avaliação de um Simulador Quântico Baseado em QMDD}
+
+\section*{Resumo}
+
+Este trabalho apresenta a implementação de um simulador de circuitos quânticos baseado em \emph{Quantum Multiple-Valued Decision Diagrams} (QMDD) e sua integração à plataforma Ket. O objetivo foi disponibilizar um método capaz de explorar redundâncias em estados e operadores quânticos, reduzindo o custo de armazenamento e processamento em relação à representação matricial completa.
+
+Foram implementadas a construção e multiplicação de QMDDs, o cálculo de probabilidades, a medição destrutiva e a reconstrução do vetor de amplitudes. A implementação foi realizada em Rust e integrada por meio da interface \texttt{QuantumExecution} do Ket. Os testes compararam os resultados do QMDD com os simuladores denso e esparso em circuitos do algoritmo de Grover, do FALQON e da Estimação de Fase Quântica.
+
+Os resultados indicaram vantagem contextual do QMDD em circuitos com padrões repetidos e baixo número de controles. Em circuitos altamente controlados, o crescimento do número de vértices reduz a competitividade da estrutura.
+
+\noindent
+\textbf{Palavras-chave}: computação quântica, QMDD, simulação quântica, Ket, circuitos quânticos.
+
+\section{Introdução}
+
+Algoritmos quânticos podem apresentar vantagens teóricas de complexidade em problemas de busca e otimização. Contudo, o hardware quântico acessível possui capacidade limitada, e o vetor utilizado para representar o estado de um circuito com $n$ qubits cresce exponencialmente.
+
+Na simulação densa, cada posição do vetor representa a amplitude de um estado da base computacional. A simulação esparsa mantém apenas estados associados a amplitudes não nulas. Embora esses métodos sejam eficazes em diferentes situações, eles não exploram necessariamente a redundância existente em operadores e estados quânticos.
+
+O QMDD é um grafo dirigido acíclico e ponderado em que os vértices representam qubits e as arestas armazenam fatores complexos. Uma matriz ou um vetor pode ser reconstruído percorrendo os caminhos da raiz até o vértice terminal. A estrutura é capaz de compactar fatores comuns e compartilhar vértices equivalentes.
+
+Este trabalho teve como objetivo geral implementar um método adicional de simulação para o Ket, permitindo que o usuário selecionasse o simulador adequado ao circuito analisado.
+
+\section{Implementação}
+
+O simulador foi implementado em Rust no módulo \texttt{kbw/src/qmdd.rs} e integrado à interface \texttt{QuantumExecution} da plataforma Ket. Sua implementação incluiu:
+
+\begin{itemize}
+  \item construção de QMDDs para portas Pauli, Hadamard, fase e rotações;
+  \item construção de portas controladas;
+  \item multiplicação recursiva entre QMDDs;
+  \item identificação de vértices equivalentes;
+  \item normalização do diagrama;
+  \item memoização de operações entre arestas;
+  \item representação de números complexos;
+  \item cálculo de probabilidades;
+  \item reconstrução do vetor de amplitudes;
+  \item medição destrutiva e renormalização do estado.
+\end{itemize}
+
+Os números complexos foram armazenados em uma tabela compartilhada. Cada valor foi arredondado com precisão de $10^{-12}$ e associado a um identificador inteiro. Dessa forma, valores equivalentes puderam ser reutilizados na identificação de vértices e arestas.
+
+A aplicação de uma porta consiste em multiplicar o QMDD da porta pelo QMDD do estado atual:
+
+\[
+  \ket{\psi_{\text{novo}}}
+  =
+  U\ket{\psi_{\text{atual}}}.
+\]
+
+A multiplicação é realizada recursivamente entre vértices correspondentes. Pares de arestas já visitados são armazenados em tabelas de memoização, evitando recálculos durante a execução.
+
+Para recuperar o vetor de amplitudes, percorrem-se todos os caminhos da aresta inicial ao terminal. Os pesos multiplicados ao longo de cada caminho são associados ao estado correspondente da base computacional.
+
+Na medição de um qubit, são calculadas as probabilidades acumuladas das subárvores associadas aos estados $\ket{0}$ e $\ket{1}$. Após o resultado observado, o diagrama é recolhido ao estado correspondente e normalizado.
+
+\section{Metodologia}
+
+Inicialmente, a implementação foi validada por meio de circuitos pequenos. Foram avaliados:
+
+\begin{itemize}
+  \item estados de Bell;
+  \item circuitos com três qubits e controles em posições diferentes do alvo;
+  \item medições sucessivas de um mesmo qubit;
+  \item medições independentes de qubits preparados em superposição.
+\end{itemize}
+
+Os vetores de amplitudes e os estados após medições destrutivas foram comparados manualmente com os resultados esperados. Em seguida, os resultados obtidos em circuitos maiores foram comparados com os resultados do simulador denso do Ket, utilizado como referência.
+
+Os algoritmos avaliados foram:
+
+\begin{enumerate}
+  \item o algoritmo de Grover;
+  \item o FALQON aplicado ao problema Max-Cut;
+  \item a Estimação de Fase Quântica.
+\end{enumerate}
+
+Todos os experimentos foram realizados em um mesmo computador com as seguintes especificações:
+
+\begin{itemize}
+  \item processador: Intel 7 240H, 16 núcleos, 5,0 GHz;
+  \item memória: 32 GB;
+  \item sistema operacional: openSUSE Leap 16.0;
+  \item kernel: Linux 6.12.0;
+  \item compilador: Rustc 1.98.0;
+  \item Python: 3.13.5;
+  \item Ket: 0.10.4.1.
+\end{itemize}
+
+Os simuladores avaliados foram o QMDD, o denso e o esparso. As execuções foram organizadas sequencialmente, de modo que uma combinação de simulador e algoritmo fosse executada antes das demais. Foram utilizadas rodadas de aquecimento e múltiplas execuções, sempre que possível.
+
+\section{Dados Experimentais}
+
+Os tempos apresentados correspondem às médias das execuções registradas em segundos.
+
+\subsection{Algoritmo de Grover}
+
+Na Tabela~\ref{tab:grover-qubits}, observa-se que o QMDD foi competitivo em circuitos com até 14 qubits. A partir de 15 qubits, o crescimento da quantidade de controles produziu um aumento expressivo no tempo de execução.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do algoritmo de Grover por número de qubits.}
+  \label{tab:grover-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+                    & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,314  & 0,491  & 3,214 \\
+    15 & 0,506  & 1,213  & 10,601 \\
+    18 & 2,717  & 42,849 & 349,873 \\
+    19 & 5,978  & 92,089 & 1174,485 \\
+    23 & 890,133 & --     & -- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+O simulador denso alcançou o maior número de qubits, tendo sido executado até 23 qubits. O QMDD foi executado até 19 qubits e o esparso até 19 qubits. Nesse cenário, o crescimento dos controles foi particularmente desfavorável à implementação atual do QMDD.
+
+\subsection{Algoritmo FALQON}
+
+O desempenho obtido no FALQON foi mais favorável ao QMDD do que o observado no Grover. Os dados estão apresentados na Tabela~\ref{tab:falqon-qubits}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do FALQON por número de qubits.}
+  \label{tab:falqon-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+                    & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,317  & 0,318  & 0,823 \\
+    18 & 3,084  & 2,976  & 11,593 \\
+    19 & 4,836  & 5,122  & 23,611 \\
+    22 & 30,820 & 40,024 & 301,910 \\
+    25 & 230,259 & 309,561 & -- \\
+    27 & 1362,155 & -- & -- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Na faixa inicial, os três simuladores apresentaram tempos próximos. Com 18 qubits, o QMDD foi ligeiramente mais rápido que o simulador denso. O QMDD foi executado até 25 qubits, enquanto o denso chegou a 27 qubits.
+
+\subsection{Estimação de Fase Quântica}
+
+Na Estimação de Fase Quântica, o QMDD apresentou maior crescimento após aproximadamente 18 qubits, como indicado na Tabela~\ref{tab:qpe-qubits}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução da Estimação de Fase Quântica por número de qubits.}
+  \label{tab:qpe-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+                    & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,141  & 0,182  & 0,149 \\
+    18 & 0,152  & 7,895  & 0,494 \\
+    20 & 0,171  & 115,614 & 1,956 \\
+    27 & 14,763 & --      & 506,620 \\
+    30 & 135,800 & --     & -- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Até aproximadamente 16 qubits, os três simuladores apresentaram tempos próximos. Nessa faixa intermediária, o simulador denso apresentou o melhor crescimento. O denso alcançou 30 qubits, enquanto o QMDD não concluiu a combinação com 21 qubits.
+
+\subsection{Variação do número de camadas no FALQON}
+
+Nesse experimento, o número de qubits foi mantido em 18 e o número de camadas foi aumentado. Os dados selecionados estão apresentados na Tabela~\ref{tab:falqon-camadas}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do FALQON com 18 qubits por número de camadas.}
+  \label{tab:falqon-camadas}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Camadas} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+                     & \textbf{Esparso (s)} \\
+    \hline
+    100  & --         & 29,674   & -- \\
+    500  & --         & 143,430  & -- \\
+    1000 & 325,789    & 297,891  & 1053,287 \\
+    1500 & 521,174    & 483,683  & 1599,041 \\
+    2000 & 748,066    & 651,826  & -- \\
+    3000 & 1394,430   & 1107,207 & -- \\
+    3500 & 1791,436   & 1313,368 & -- \\
+    5000 & --         & 2181,503 & -- \\
+    5400 & --         & 2461,085 & -- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+O tempo do QMDD apresentou crescimento aproximadamente linear. Com 1000 camadas, o QMDD levou 297,891 s contra 325,789 s do simulador denso. Com 1500 camadas, os tempos foram 483,683 s e 521,174 s, respectivamente.
+
+Com 3500 camadas, o QMDD levou 1313,368 s, enquanto o denso levou 1791,436 s. Os resultados indicam que o reaproveitamento da estrutura construída nas primeiras iterações foi vantajoso nesse intervalo.
+
+\section{Síntese dos Resultados}
+
+Os dados obtidos mostram que o desempenho do QMDD está diretamente relacionado à estrutura do circuito.
+
+No Grover e na Estimação de Fase Quântica, o crescimento do número de qubits de controle produziu um aumento rápido no número de vértices. Isso reduziu a competitividade do método em relação aos simuladores denso e esparso.
+
+No FALQON, o diagrama construído nas primeiras iterações pôde ser reutilizado nas iterações seguintes. Nesse cenário, o QMDD manteve desempenho competitivo e apresentou vantagem sobre o simulador denso em parte do experimento de variação de camadas.
+
+O simulador denso obteve o maior intervalo de qubits no Grover e na Estimação de Fase Quântica. Isso é coerente com sua representação direta do vetor de estado e com a possibilidade de paralelizar independentemente as operações sobre suas posições.
+
+\section{Conclusão}
+
+A implementação atingiu o objetivo de fornecer ao Ket um simulador baseado em QMDD selecionável pelo usuário. Os testes manuais e a comparação com o simulador denso confirmaram a capacidade do método de aplicar portas, medir qubits e reconstruir vetores de amplitudes.
+
+Os resultados demonstraram que o QMDD não é universalmente superior aos simuladores existentes. Sua eficiência depende da redundância da matriz representada e da possibilidade de reutilizar subestruturas.
+
+O método apresentou vantagem em problemas com padrões repetidos e baixo número de controles. Circuitos altamente controlados podem produzir crescimento significativo no número de vértices e reduzir essa vantagem.
+
+Como trabalhos futuros, destacam-se:
+
+\begin{itemize}
+  \item a aplicação direta de portas arbitrárias sem decomposição em portas fundamentais;
+  \item a melhoria da remoção de vértices não alcançados;
+  \item o aumento da paralelização das operações recursivas;
+  \item a implementação do LIMDD, que utiliza matrizes localmente invertíveis nas arestas.
+\end{itemize}
+
+\clearpage
+\begingroup
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0pt}
+\fontsize{10.5}{12.5}\selectfont
+
+\begin{center}
+  {\bfseries\fontsize{15}{17}\selectfont
+  Implementação e Avaliação de um Simulador Quântico Baseado em QMDD\par}
+  \vspace{0.55em}
+  {\bfseries Gabriel Sartori Rangel\,$^{1}$,\quad
+   Jerusa Marchi\,$^{1}$,\quad
+   Evandro Chagas Ribeiro da Rosa\,$^{1}$\par}
+  \vspace{0.35em}
+  {\itshape\fontsize{10}{12}\selectfont
+  $^{1}$Departamento de Informática e Estatística --- Centro Tecnológico\\
+  Universidade Federal de Santa Catarina (UFSC)\par}
+\end{center}
+
+\vspace{0.6em}
+\noindent
+\textbf{Resumo.} Este trabalho apresenta a implementação de um simulador de circuitos quânticos baseado em \emph{Quantum Multiple-Valued Decision Diagrams} (QMDD) e sua integração à plataforma Ket. O objetivo foi disponibilizar um método capaz de explorar redundâncias em estados e operadores quânticos, reduzindo o custo de armazenamento e processamento em relação à representação matricial completa. Foram implementadas a construção e multiplicação de QMDDs, o cálculo de probabilidades, a medição destrutiva e a reconstrução do vetor de amplitudes. O simulador foi implementado em Rust e integrado por meio da interface \texttt{QuantumExecution} do Ket. Os resultados obtidos em Grover, FALQON e Estimação de Fase Quântica mostram que a eficiência do método depende da estrutura do circuito. O QMDD foi competitivo em circuitos com padrões repetidos e baixo número de controles, mas apresentou crescimento expressivo em circuitos altamente controlados.
+
+\smallskip
+\noindent
+\textbf{Palavras-chave:} computação quântica; QMDD; simulação quântica; Ket; circuitos quânticos.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont 1. Introdução}
+
+Algoritmos quânticos podem apresentar vantagens teóricas de complexidade em problemas de busca e otimização. Entretanto, o hardware quântico disponível possui capacidade limitada, e a representação clássica do estado de um circuito com $n$ qubits requer vetores cujo tamanho cresce exponencialmente.
+
+Na simulação densa, cada posição do vetor representa a amplitude de um estado da base computacional. Na simulação esparsa, são armazenados apenas estados associados a amplitudes não nulas. Esses métodos são eficazes em diferentes situações, mas não exploram necessariamente a redundância comum a matrizes e estados quânticos.
+
+O QMDD é um grafo dirigido acíclico e ponderado no qual os vértices representam qubits e as arestas armazenam fatores complexos. Uma matriz ou um vetor pode ser reconstruído percorrendo os caminhos da raiz até o vértice terminal. Essa representação compacta fatores comuns e permite o compartilhamento de vértices equivalentes.
+
+Este trabalho teve como objetivo implementar um método adicional de simulação para o Ket, permitindo que o usuário selecione o simulador adequado ao circuito analisado.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont 2. Implementação}
+
+O simulador foi implementado em Rust no módulo \texttt{kbw/src/qmdd.rs} e integrado à interface \texttt{QuantumExecution} da plataforma Ket. A implementação incluiu construção de QMDDs para portas fundamentais, construção de portas controladas, multiplicação recursiva, identificação de vértices equivalentes, normalização, memoização, cálculo de probabilidades, reconstrução do vetor de amplitudes e medição destrutiva.
+
+Os números complexos foram armazenados em uma tabela compartilhada. Cada valor foi arredondado com precisão de $10^{-12}$ e associado a um identificador inteiro. Assim, valores equivalentes podem ser reutilizados na identificação de vértices e arestas.
+
+A aplicação de uma porta consiste em multiplicar o QMDD da porta pelo QMDD do estado atual:
+\[
+  \ket{\psi_{\text{novo}}}=U\ket{\psi_{\text{atual}}}.
+\]
+A multiplicação é realizada recursivamente entre vértices correspondentes. Pares de arestas já visitados são armazenados em tabelas de memoização, evitando recálculos durante a execução.
+
+Para recuperar o vetor de amplitudes, percorrem-se todos os caminhos da aresta inicial ao terminal. Os pesos multiplicados ao longo de cada caminho são associados ao estado correspondente da base computacional.
+
+Na medição de um qubit, são calculadas as probabilidades acumuladas das subárvores associadas aos estados $\ket{0}$ e $\ket{1}$. Após o resultado observado, o diagrama é recolhido ao estado correspondente e normalizado.
+
+\vspace{0.7em}
+\noindent
+{\bfseries\fontsize{11}{13}\selectfont 2.1. Metodologia}
+
+Inicialmente, a implementação foi validada por meio de estados de Bell, circuitos com três qubits e controles em posições diferentes do alvo, medições sucessivas e medições independentes de qubits em superposição. Os vetores de amplitudes e os estados resultantes foram comparados com os valores esperados. Em seguida, os resultados em circuitos maiores foram comparados com o simulador denso do Ket.
+
+Os algoritmos avaliados foram o algoritmo de Grover, o FALQON aplicado ao problema Max-Cut e a Estimação de Fase Quântica (QPE). Todos os experimentos foram realizados em um computador com processador Intel 7 240H de 16 núcleos, 32 GB de memória, openSUSE Leap 16.0, Linux 6.12.0, Rustc 1.98.0, Python 3.13.5 e Ket 0.10.4.1.
+
+Os simuladores avaliados foram o QMDD, o denso e o esparso. As execuções foram organizadas sequencialmente e utilizaram rodadas de aquecimento e múltiplas repetições, sempre que possível.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont 3. Dados Experimentais}
+
+Os tempos apresentados a seguir correspondem às médias das execuções, em segundos.
+
+\vspace{0.5em}
+\noindent
+{\bfseries\fontsize{11}{13}\selectfont 3.1. Algoritmo de Grover}
+
+Na faixa entre 14 e 15 qubits, o QMDD manteve competitividade em relação aos demais simuladores. A partir de 18 qubits, o crescimento da quantidade de controles produziu um aumento expressivo no tempo de execução.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do algoritmo de Grover por número de qubits.}
+  \label{tab:grover-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,314 & 0,491 & 3,214 \\
+    15 & 0,506 & 1,213 & 10,601 \\
+    18 & 2,717 & 42,849 & 349,873 \\
+    19 & 5,978 & 92,089 & 1174,485 \\
+    23 & 890,133 & --- & --- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+O simulador denso alcançou 23 qubits. O QMDD e o esparso foram executados até 19 qubits. Nesse cenário, o crescimento dos controles foi desfavorável à implementação atual do QMDD.
+
+\vspace{0.5em}
+\noindent
+{\bfseries\fontsize{11}{13}\selectfont 3.2. FALQON}
+
+O desempenho no FALQON foi mais favorável ao QMDD do que no Grover.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do FALQON por número de qubits.}
+  \label{tab:falqon-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,317 & 0,318 & 0,823 \\
+    18 & 3,084 & 2,976 & 11,593 \\
+    19 & 4,836 & 5,122 & 23,611 \\
+    22 & 30,820 & 40,024 & 301,910 \\
+    25 & 230,259 & 309,561 & --- \\
+    27 & 1362,155 & --- & --- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Na faixa inicial, os três simuladores apresentaram tempos próximos. Com 18 qubits, o QMDD foi ligeiramente mais rápido que o simulador denso. O QMDD foi executado até 25 qubits, enquanto o denso chegou a 27 qubits.
+
+\vspace{0.5em}
+\noindent
+{\bfseries\fontsize{11}{13}\selectfont 3.3. Estimação de Fase Quântica}
+
+Na QPE, o crescimento do QMDD tornou-se expressivo após aproximadamente 18 qubits.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução da Estimação de Fase Quântica por número de qubits.}
+  \label{tab:qpe-qubits}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+    \hline
+    14 & 0,141 & 0,182 & 0,149 \\
+    18 & 0,152 & 7,895 & 0,494 \\
+    20 & 0,171 & 115,614 & 1,956 \\
+    27 & 14,763 & --- & 506,620 \\
+    30 & 135,800 & --- & --- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Até aproximadamente 16 qubits, os três simuladores apresentaram tempos próximos. O denso apresentou o melhor crescimento nessa faixa e alcançou 30 qubits, enquanto o QMDD não concluiu a combinação com 21 qubits.
+
+\vspace{0.5em}
+\noindent
+{\bfseries\fontsize{11}{13}\selectfont 3.4. Variação do Número de Camadas no FALQON}
+
+Nesse experimento, o número de qubits foi mantido em 18 e o número de camadas foi aumentado.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tempo médio de execução do FALQON com 18 qubits por número de camadas.}
+  \label{tab:falqon-camadas}
+  \begin{tabular}{rccc}
+    \hline
+    \textbf{Camadas} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+                     & \textbf{Esparso (s)} \\
+    \hline
+    100 & --- & 29,674 & --- \\
+    500 & --- & 143,430 & --- \\
+    1000 & 325,789 & 297,891 & 1053,287 \\
+    1500 & 521,174 & 483,683 & 1599,041 \\
+    2000 & 748,066 & 651,826 & --- \\
+    3000 & 1394,430 & 1107,207 & --- \\
+    3500 & 1791,436 & 1313,368 & --- \\
+    5000 & --- & 2181,503 & --- \\
+    5400 & --- & 2461,085 & --- \\
+    \hline
+  \end{tabular}
+\end{table}
+
+O tempo do QMDD apresentou crescimento aproximadamente linear. Com 1000 camadas, o QMDD levou 297,891~s contra 325,789~s do denso; com 1500 camadas, os tempos foram 483,683~s e 521,174~s, respectivamente. Com 3500 camadas, o QMDD levou 1313,368~s, enquanto o denso levou 1791,436~s.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont 4. Síntese dos Resultados}
+
+Os dados obtidos mostram que o desempenho do QMDD está diretamente relacionado à estrutura do circuito. No Grover e na QPE, o crescimento do número de qubits de controle produziu um aumento rápido no número de vértices, reduzindo a competitividade do método.
+
+No FALQON, o diagrama construído nas primeiras iterações pôde ser reutilizado nas iterações seguintes. Nesse cenário, o QMDD manteve desempenho competitivo e apresentou vantagem sobre o simulador denso em parte do experimento de variação de camadas.
+
+O simulador denso obteve o maior intervalo de qubits no Grover e na QPE. Esse resultado é coerente com sua representação direta do vetor de estado e com a possibilidade de paralelizar independentemente as operações sobre suas posições.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont 5. Conclusão}
+
+A implementação atingiu o objetivo de fornecer ao Ket um simulador baseado em QMDD selecionável pelo usuário. Os testes manuais e a comparação com o simulador denso confirmaram a capacidade do método de aplicar portas, medir qubits e reconstruir vetores de amplitudes.
+
+Os resultados demonstraram que o QMDD não é universalmente superior aos simuladores existentes. Sua eficiência depende da redundância da matriz representada e da possibilidade de reutilizar subestruturas. O método apresentou vantagem em problemas com padrões repetidos e baixo número de controles. Circuitos altamente controlados podem produzir crescimento significativo no número de vértices e reduzir essa vantagem.
+
+Como trabalhos futuros, destacam-se: a aplicação direta de portas arbitrárias sem decomposição em portas fundamentais; a melhoria da remoção de vértices não alcançados; o aumento da paralelização das operações recursivas; e a implementação do LIMDD, que utiliza matrizes localmente invertíveis nas arestas.
+
+\vspace{0.8em}
+\noindent
+{\bfseries\fontsize{12}{14}\selectfont Referências}
+
+\begin{hangparas}{1.5em}{1}
+\noindent Fujita, M.; McGeer, P. C.; Yang, J. C.-Y. Multi-terminal binary decision diagrams: an efficient data structure for matrix representation. \emph{Formal Methods in System Design}, v.~10, n.~2, p.~149--169, 1997.
+
+\noindent Grover, L. K. A fast quantum mechanical algorithm for database search. In: \emph{Proceedings of the Twenty-Eighth Annual ACM Symposium on Theory of Computing}, p.~212--219, 1996.
+
+\noindent Kydros, A.; Prousalis, K.; Konofaos, N. A tutorial on applying quantum multiple-valued decision diagrams to circuit simulation. \emph{Quantum Information Processing}, v.~24, n.~10, p.~1--33, 2025.
+
+\noindent Magann, A. B. et al. FALQON: Feedback-based quantum optimization. \emph{Physical Review Applied}, v.~17, n.~5, 2022.
+
+\noindent Miller, D. M.; Thornton, M. A. QMDD: a decision diagram structure for reversible and quantum circuits. In: \emph{36th International Symposium on Multiple-Valued Logic}, p.~30, 2006.
+
+\noindent Rosa, E. C. R. da. \emph{Ket Quantum Programming}. 2021.
+\end{hangparas}
+
+\endgroup
+\clearpage
