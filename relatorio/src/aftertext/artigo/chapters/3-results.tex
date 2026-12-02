@@ -1,17 +1,110 @@
 \section{Resultados}
 
-\begin{table}[h!]
-\centering
-\begin{tabular}{ll}
-\hline
-\textbf{CPU}    & Intel\textsuperscript{\textregistered} Xeon\textsuperscript{TM} W-2133 \\
-\textbf{RAM}    & 32 GB \\
-\textbf{Python} & 3.12.2 \\
-\textbf{Windows}  & Windows 10 \\
-\textbf{Ket}  & 0.9.1 \\
-\hline
-\end{tabular}
-\caption{Configuração do computador usado para os testes.}
-\label{tab:config}
+Os tempos apresentados a seguir correspondem às médias das execuções, em segundos.
+
+\subsection{Algoritmo de Grover}
+
+Na faixa entre 14 e 15 qubits, o QMDD manteve competitividade em relação aos demais simuladores. A partir de 18 qubits, o crescimento da quantidade de controles produziu um aumento expressivo no tempo de execução.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tempo médio de execução do algoritmo de Grover por número de qubits.}
+	\label{tab:grover-qubits}
+	\begin{tabular}{rccc}
+		\hline
+		\textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+		\hline
+		14 & 0,314 & 0,491 & 3,214 \\
+		15 & 0,506 & 1,213 & 10,601 \\
+		18 & 2,717 & 42,849 & 349,873 \\
+		19 & 5,978 & 92,089 & 1174,485 \\
+		23 & 890,133 & --- & --- \\
+		\hline
+	\end{tabular}
 \end{table}
+
+O simulador denso alcançou 23 qubits. O QMDD e o esparso foram executados até 19 qubits. Nesse cenário, o crescimento dos controles foi desfavorável à implementação atual do QMDD.
+
+\subsection{FALQON}
+
+O desempenho no FALQON foi mais favorável ao QMDD do que no Grover.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tempo médio de execução do FALQON por número de qubits.}
+	\label{tab:falqon-qubits}
+	\begin{tabular}{rccc}
+		\hline
+		\textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+		\hline
+		14 & 0,317 & 0,318 & 0,823 \\
+		18 & 3,084 & 2,976 & 11,593 \\
+		19 & 4,836 & 5,122 & 23,611 \\
+		22 & 30,820 & 40,024 & 301,910 \\
+		25 & 230,259 & 309,561 & --- \\
+		27 & 1362,155 & --- & --- \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Na faixa inicial, os três simuladores apresentaram tempos próximos. Com 18 qubits, o QMDD foi ligeiramente mais rápido que o simulador denso. O QMDD foi executado até 25 qubits, enquanto o denso chegou a 27 qubits.
+
+\subsection{Estimação de Fase Quântica}
+
+Na QPE, o crescimento do QMDD tornou-se expressivo após aproximadamente 18 qubits.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tempo médio de execução da Estimação de Fase Quântica por número de qubits.}
+	\label{tab:qpe-qubits}
+	\begin{tabular}{rccc}
+		\hline
+		\textbf{Qubits} & \textbf{Denso (s)} & \textbf{QMDD (s)} & \textbf{Esparso (s)} \\
+		\hline
+		14 & 0,141 & 0,182 & 0,149 \\
+		18 & 0,152 & 7,895 & 0,494 \\
+		20 & 0,171 & 115,614 & 1,956 \\
+		27 & 14,763 & --- & 506,620 \\
+		30 & 135,800 & --- & --- \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Até aproximadamente 16 qubits, os três simuladores apresentaram tempos próximos. O denso apresentou o melhor crescimento nessa faixa e alcançou 30 qubits, enquanto o QMDD não concluiu a combinação com 21 qubits.
+
+\subsection{Variação do Número de Camadas no FALQON}
+
+Nesse experimento, o número de qubits foi mantido em 18 e o número de camadas foi aumentado.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tempo médio de execução do FALQON com 18 qubits por número de camadas.}
+	\label{tab:falqon-camadas}
+	\begin{tabular}{rccc}
+		\hline
+		\textbf{Camadas} & \textbf{Denso (s)} & \textbf{QMDD (s)}
+										 & \textbf{Esparso (s)} \\
+		\hline
+		100 & --- & 29,674 & --- \\
+		500 & --- & 143,430 & --- \\
+		1000 & 325,789 & 297,891 & 1053,287 \\
+		1500 & 521,174 & 483,683 & 1599,041 \\
+		2000 & 748,066 & 651,826 & --- \\
+		3000 & 1394,430 & 1107,207 & --- \\
+		3500 & 1791,436 & 1313,368 & --- \\
+		5000 & --- & 2181,503 & --- \\
+		5400 & --- & 2461,085 & --- \\
+		\hline
+	\end{tabular}
+\end{table}
+
+O tempo do QMDD apresentou crescimento aproximadamente linear. Com 1000 camadas, o QMDD levou 297,891~s contra 325,789~s do denso; com 1500 camadas, os tempos foram 483,683~s e 521,174~s, respectivamente. Com 3500 camadas, o QMDD levou 1313,368~s, enquanto o denso levou 1791,436~s.
+
+\subsection{Síntese dos Resultados}
+
+Os dados obtidos mostram que o desempenho do QMDD está diretamente relacionado à estrutura do circuito. No Grover e na QPE, o crescimento do número de qubits de controle produziu um aumento rápido no número de vértices, reduzindo a competitividade do método.
+
+No FALQON, o diagrama construído nas primeiras iterações pôde ser reutilizado nas iterações seguintes. Nesse cenário, o QMDD manteve desempenho competitivo e apresentou vantagem sobre o simulador denso em parte do experimento de variação de camadas.
+
+O simulador denso obteve o maior intervalo de qubits no Grover e na QPE. Esse resultado é coerente com sua representação direta do vetor de estado e com a possibilidade de paralelizar independentemente as operações sobre suas posições.
 

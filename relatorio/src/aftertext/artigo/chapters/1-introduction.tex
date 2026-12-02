@@ -1,16 +1,10 @@
 \section{Introdução}
 
-\subsection{Objetivos}
+Algoritmos quânticos podem apresentar vantagens teóricas de complexidade em problemas de busca e otimização. Entretanto, o hardware quântico disponível possui capacidade limitada, e a representação clássica do estado de um circuito com $n$ qubits requer vetores cujo tamanho cresce exponencialmente.
 
-O principal objetivo deste trabalho é
+Na simulação densa, cada posição do vetor representa a amplitude de um estado da base computacional. Na simulação esparsa, são armazenados apenas estados associados a amplitudes não nulas. Esses métodos são eficazes em diferentes situações, mas não exploram necessariamente a redundância comum a matrizes e estados quânticos.
 
-\subsubsection*{Objetivos Específicos}
+O QMDD é um grafo dirigido acíclico e ponderado no qual os vértices representam qubits e as arestas armazenam fatores complexos. Uma matriz ou um vetor pode ser reconstruído percorrendo os caminhos da raiz até o vértice terminal. Essa representação compacta fatores comuns e permite o compartilhamento de vértices equivalentes~\cite{fujita1997multi,miller2006qmdd,kydros2025tutorial}.
 
-\begin{itemize}
-    \item 
-    \item 
-    \item 
-    \item 
-    \item 
-\end{itemize}
+Este trabalho teve como objetivo implementar um método adicional de simulação para o Ket, permitindo que o usuário selecione o simulador adequado ao circuito analisado~\cite{evandro}.
 

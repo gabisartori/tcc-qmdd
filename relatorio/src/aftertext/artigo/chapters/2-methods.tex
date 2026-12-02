@@ -1,1 +1,25 @@
 \section{Metodologia de Desenvolvimento}
+
+\subsection{Implementação}
+
+O simulador foi implementado em Rust no módulo \texttt{kbw/src/qmdd.rs} e integrado à interface \texttt{QuantumExecution} da plataforma Ket. A implementação incluiu construção de QMDDs para portas fundamentais, construção de portas controladas, multiplicação recursiva, identificação de vértices equivalentes, normalização, memoização, cálculo de probabilidades, reconstrução do vetor de amplitudes e medição destrutiva.
+
+Os números complexos foram armazenados em uma tabela compartilhada. Cada valor foi arredondado com precisão de $10^{-12}$ e associado a um identificador inteiro. Assim, valores equivalentes podem ser reutilizados na identificação de vértices e arestas.
+
+A aplicação de uma porta consiste em multiplicar o QMDD da porta pelo QMDD do estado atual:
+\[
+	\ket{\psi_{\text{novo}}}=U\ket{\psi_{\text{atual}}}.
+\]
+A multiplicação é realizada recursivamente entre vértices correspondentes. Pares de arestas já visitados são armazenados em tabelas de memoização, evitando recálculos durante a execução.
+
+Para recuperar o vetor de amplitudes, percorrem-se todos os caminhos da aresta inicial ao terminal. Os pesos multiplicados ao longo de cada caminho são associados ao estado correspondente da base computacional.
+
+Na medição de um qubit, são calculadas as probabilidades acumuladas das subárvores associadas aos estados $\ket{0}$ e $\ket{1}$. Após o resultado observado, o diagrama é recolhido ao estado correspondente e normalizado.
+
+\subsection{Metodologia Experimental}
+
+Inicialmente, a implementação foi validada por meio de estados de Bell, circuitos com três qubits e controles em posições diferentes do alvo, medições sucessivas e medições independentes de qubits em superposição. Os vetores de amplitudes e os estados resultantes foram comparados com os valores esperados. Em seguida, os resultados em circuitos maiores foram comparados com o simulador denso do Ket.
+
+Os algoritmos avaliados foram o algoritmo de Grover~\cite{grover}, o FALQON aplicado ao problema Max-Cut~\cite{magann2022falqon} e a Estimação de Fase Quântica (QPE)~\cite{kitaev1995qpe}. Todos os experimentos foram realizados em um computador com processador Intel 7 240H de 16 núcleos, 32 GB de memória, openSUSE Leap 16.0, Linux 6.12.0, Rustc 1.98.0, Python 3.13.5 e Ket 0.10.4.1.
+
+Os simuladores avaliados foram o QMDD, o denso e o esparso. As execuções foram organizadas sequencialmente e utilizaram rodadas de aquecimento e múltiplas repetições, sempre que possível.

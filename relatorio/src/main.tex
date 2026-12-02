@@ -35,6 +35,7 @@
   \usepackage{amsfonts}
   \usepackage[brazil]{babel}
   \usepackage{graphicx}
+  \usepackage{pdfpages}
   \usepackage{float}
   \usepackage[dvipsnames]{xcolor}
   \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
@@ -295,7 +296,11 @@
 % ---
 \begin{apendicesenv}
   \partapendices* 
-  \input{aftertext/apendice_artigo}
+  \IfFileExists{build/artigo/main.pdf}{
+    \includepdf[pages=-, pagecommand={}]{build/artigo/main.pdf}
+  }{
+    \input{aftertext/apendice_artigo}
+  }
 \end{apendicesenv}
 % ---
 

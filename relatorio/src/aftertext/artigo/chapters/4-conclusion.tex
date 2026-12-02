@@ -1,12 +1,9 @@
 \section{Conclusão}
 
-\begin{enumerate}
-    \item
-    \item
-    \item
-    \item
-    \item
-\end{enumerate}
+A implementação atingiu o objetivo de fornecer ao Ket um simulador baseado em QMDD selecionável pelo usuário. Os testes manuais e a comparação com o simulador denso confirmaram a capacidade do método de aplicar portas, medir qubits e reconstruir vetores de amplitudes.
 
+Os resultados demonstraram que o QMDD não é universalmente superior aos simuladores existentes. Sua eficiência depende da redundância da matriz representada e da possibilidade de reutilizar subestruturas. O método apresentou vantagem em problemas com padrões repetidos e baixo número de controles. Circuitos altamente controlados podem produzir crescimento significativo no número de vértices e reduzir essa vantagem.
 
-\section{Trabalhos futuros}
+\section{Trabalhos Futuros}
+
+Como trabalhos futuros, destacam-se: a aplicação direta de portas arbitrárias sem decomposição em portas fundamentais; a melhoria da remoção de vértices não alcançados; o aumento da paralelização das operações recursivas; e a implementação do LIMDD, que utiliza matrizes localmente invertíveis nas arestas~\cite{vinkhuijzen2023limdd}.
