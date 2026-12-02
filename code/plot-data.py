@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from matplotlib.axes import Axes
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -10,6 +11,7 @@ OUTPUT_DIR = CODE_DIR / "plots"
 
 # The qubit runner's outer process timeout. Set the layer value once confirmed.
 TIME_CEILINGS_SECONDS = {
+    # Qubit charts use a dynamic ceiling based on the dense simulator's highest qubit point.
     "qubits": None,
     "layers": None,
 }
@@ -46,7 +48,7 @@ def load_data(filename: str, required_columns: set[str]) -> pd.DataFrame:
 
 
 def plot_series(
-    ax: plt.Axes,
+    ax: Axes,
     data: pd.DataFrame,
     x_column: str,
     time_limit: float | None,
@@ -54,20 +56,21 @@ def plot_series(
 ) -> None:
     # Average repeat runs at the same simulator and size.
     grouped = (
-        data.groupby(["simulator", x_column], as_index=False)["mean"]
-        .mean()
-        .sort_values(x_column)
+        data.groupby(["simulator", x_column], as_index=False)
+        .agg(mean=("mean", "mean"))
+        .sort_values(by=x_column)
     )
 
     for simulator, points in grouped.groupby("simulator", sort=True):
+        simulator_key = str(simulator)
         ax.plot(
             points[x_column],
             points["mean"],
             marker="o",
             linewidth=1.8,
             markersize=4,
-            color=SIMULATOR_COLORS.get(simulator),
-            label=SIMULATOR_LABELS.get(simulator, simulator),
+            color=SIMULATOR_COLORS.get(simulator_key),
+            label=SIMULATOR_LABELS.get(simulator_key, simulator_key),
         )
 
     if log_scale:
@@ -78,15 +81,31 @@ def plot_series(
     ax.grid(True, which="both", linestyle=":", alpha=0.5)
 
     if time_limit is not None:
-        ax.axhline(
-            time_limit,
-            color="black",
-            linestyle="--",
-            linewidth=1.2,
-            label=f"Tempo limite do processo ({time_limit:g} s)",
-        )
+        y_min, _ = ax.get_ylim()
+        ax.set_ylim(bottom=y_min, top=time_limit)
 
     ax.legend(title="Simulador")
+
+
+def get_dense_ceiling_for_max_size(
+    data: pd.DataFrame,
+    x_column: str,
+    padding_ratio: float = 0.1,
+    min_padding_seconds: float = 0.1,
+) -> float | None:
+    """Return a y-axis ceiling from dense simulator at the largest x value, with padding."""
+    dense_points = data.loc[data["simulator"] == "dense", [x_column, "mean"]]
+    if dense_points.empty:
+        return None
+
+    dense_grouped = (
+        dense_points.groupby(x_column, as_index=False)
+        .agg(mean=("mean", "mean"))
+        .sort_values(by=x_column)
+    )
+    reference = dense_grouped.iloc[-1]["mean"]
+    padding = max(reference * padding_ratio, min_padding_seconds)
+    return float(reference + padding)
 
 
 def main() -> None:
@@ -107,15 +126,17 @@ def main() -> None:
             print(f"Não há dados de escalonamento por qubits para {algorithm}; ignorando.")
             continue
 
+        qubit_ceiling = get_dense_ceiling_for_max_size(subset, "n_qubits")
+
         fig, ax = plt.subplots(figsize=(8, 5))
         plot_series(
             ax,
             subset,
             "n_qubits",
-            TIME_CEILINGS_SECONDS["qubits"],
+            qubit_ceiling,
             log_scale=True,
         )
-        ax.set_xlim(left=14)
+        ax.set_xlim(left=10)
         ax.set_title(
             f"{ALGORITHM_LABELS.get(algorithm, algorithm)}: "
             "tempo de execução por número de qubits"
